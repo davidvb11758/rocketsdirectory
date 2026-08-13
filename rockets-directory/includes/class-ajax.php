@@ -28,6 +28,8 @@ class Ajax {
 			'rockets_dir_lookup',
 			'rockets_dir_create',
 			'rockets_dir_update',
+			'rockets_dir_search',
+			'rockets_dir_get',
 		);
 
 		foreach ( $actions as $action ) {
@@ -168,6 +170,57 @@ class Ajax {
 				'message' => __( 'Player saved successfully.', 'rockets-directory' ),
 			)
 		);
+	}
+
+	/**
+	 * Search active players by a single filter field.
+	 */
+	public function handle_search() {
+		$this->guard();
+
+		$field = isset( $_POST['field'] ) ? sanitize_key( wp_unslash( $_POST['field'] ) ) : '';
+		$value = isset( $_POST['value'] ) ? sanitize_text_field( wp_unslash( $_POST['value'] ) ) : '';
+
+		$rows = $this->repository()->search( $field, $value );
+		if ( is_wp_error( $rows ) ) {
+			$this->error( $rows->get_error_message(), $rows->get_error_code() );
+		}
+
+		$this->success(
+			array(
+				'players' => $rows,
+				'count'   => count( $rows ),
+			)
+		);
+	}
+
+	/**
+	 * Load one player by p_rec_id for read-only detail (active only).
+	 */
+	public function handle_get() {
+		$this->guard();
+
+		$p_rec_id = isset( $_POST['p_rec_id'] ) ? absint( $_POST['p_rec_id'] ) : 0;
+		$row      = $this->repository()->find_by_rec_id( $p_rec_id );
+		if ( is_wp_error( $row ) ) {
+			$this->error( $row->get_error_message() );
+		}
+		if ( null === $row ) {
+			$this->error(
+				__( 'No player found.', 'rockets-directory' ),
+				'not_found'
+			);
+		}
+
+		$status = isset( $row['status'] ) ? strtolower( trim( (string) $row['status'] ) ) : '';
+		if ( 'a' !== $status ) {
+			$this->error(
+				__( 'No active player found.', 'rockets-directory' ),
+				'not_found'
+			);
+		}
+
+		$this->success( array( 'player' => $row ) );
 	}
 
 	/**

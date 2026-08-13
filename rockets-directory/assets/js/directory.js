@@ -333,6 +333,306 @@
 		});
 	}
 
+	/* —— Search / list / detail —— */
+	var searchForm = document.getElementById('rd-search-form');
+	var resultList = document.getElementById('rd-result-list');
+	var lastSearchResults = [];
+
+	function formatPhone(raw) {
+		var digits = String(raw || '').replace(/\D+/g, '');
+		if (digits.length === 10) {
+			return '(' + digits.slice(0, 3) + ')' + digits.slice(3, 6) + '-' + digits.slice(6);
+		}
+		return digits || i18n('noPhone', '—');
+	}
+
+	function formatDob(raw) {
+		var s = String(raw || '').trim();
+		if (!s) {
+			return '—';
+		}
+		var m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+		if (m) {
+			return m[2] + '/' + m[3] + '/' + m[1];
+		}
+		var ts = Date.parse(s);
+		if (!isNaN(ts)) {
+			var d = new Date(ts);
+			var mm = String(d.getMonth() + 1).padStart(2, '0');
+			var dd = String(d.getDate()).padStart(2, '0');
+			var yyyy = d.getFullYear();
+			return mm + '/' + dd + '/' + yyyy;
+		}
+		return s;
+	}
+
+	function fullName(player) {
+		return [player.p_fname, player.p_lname]
+			.map(function (p) {
+				return String(p || '').trim();
+			})
+			.filter(Boolean)
+			.join(' ');
+	}
+
+	function displayOrDash(value) {
+		var s = value === null || typeof value === 'undefined' ? '' : String(value).trim();
+		return s || '—';
+	}
+
+	function syncSearchInputs() {
+		if (!searchForm) {
+			return;
+		}
+		var field = 'p_fname';
+		var checked = searchForm.querySelector('input[name="field"]:checked');
+		if (checked) {
+			field = checked.value;
+		}
+		var textWrap = document.getElementById('rd-search-text-wrap');
+		var teamWrap = document.getElementById('rd-search-team-wrap');
+		var areaWrap = document.getElementById('rd-search-area-wrap');
+		if (textWrap) {
+			textWrap.hidden = !(field === 'p_fname' || field === 'p_lname');
+		}
+		if (teamWrap) {
+			teamWrap.hidden = field !== 'team';
+		}
+		if (areaWrap) {
+			areaWrap.hidden = field !== 'area_of_state';
+		}
+		Array.prototype.forEach.call(searchForm.querySelectorAll('.rd-filter-option'), function (label) {
+			var input = label.querySelector('input[name="field"]');
+			if (input && input.checked) {
+				label.classList.add('is-selected');
+			} else {
+				label.classList.remove('is-selected');
+			}
+		});
+	}
+
+	function getSearchValue() {
+		if (!searchForm) {
+			return { field: '', value: '' };
+		}
+		var fieldEl = searchForm.querySelector('input[name="field"]:checked');
+		var field = fieldEl ? fieldEl.value : 'p_fname';
+		var value = '';
+		if (field === 'team') {
+			value = (document.getElementById('rd_search_team') || {}).value || '';
+		} else if (field === 'area_of_state') {
+			value = (document.getElementById('rd_search_area') || {}).value || '';
+		} else {
+			value = (document.getElementById('rd_search_text') || {}).value || '';
+		}
+		return { field: field, value: String(value).trim() };
+	}
+
+	function renderResults(players) {
+		if (!resultList) {
+			return;
+		}
+		resultList.innerHTML = '';
+		var empty = document.getElementById('rd-results-empty');
+		var lead = document.getElementById('rd-results-lead');
+		setMessage(document.getElementById('rd-results-error'), '', false);
+
+		if (!players || !players.length) {
+			if (empty) {
+				empty.hidden = false;
+			}
+			if (lead) {
+				lead.textContent = '';
+			}
+			return;
+		}
+
+		if (empty) {
+			empty.hidden = true;
+		}
+		if (lead) {
+			lead.textContent = i18n('resultsCount', '%d active record(s) found. Tap a row to view details.').replace(
+				'%d',
+				String(players.length)
+			);
+		}
+
+		players.forEach(function (player) {
+			var li = document.createElement('li');
+			var btn = document.createElement('button');
+			btn.type = 'button';
+			btn.className = 'rd-result-card';
+			btn.setAttribute('data-rd-rec-id', String(player.p_rec_id || ''));
+
+			var name = document.createElement('p');
+			name.className = 'rd-result-card__name';
+			name.textContent = fullName(player) || '—';
+
+			var meta = document.createElement('div');
+			meta.className = 'rd-result-card__meta';
+			meta.innerHTML =
+				'<span><strong>Team</strong> ' +
+				escapeHtml(displayOrDash(player.team)) +
+				'</span>' +
+				'<span><strong>Phone</strong> ' +
+				escapeHtml(formatPhone(player.p_phone)) +
+				'</span>' +
+				'<span><strong>Area</strong> ' +
+				escapeHtml(displayOrDash(player.area_of_state)) +
+				'</span>';
+
+			var hint = document.createElement('p');
+			hint.className = 'rd-result-card__hint';
+			hint.textContent = 'View details';
+
+			btn.appendChild(name);
+			btn.appendChild(meta);
+			btn.appendChild(hint);
+			li.appendChild(btn);
+			resultList.appendChild(li);
+		});
+	}
+
+	function escapeHtml(str) {
+		return String(str)
+			.replace(/&/g, '&amp;')
+			.replace(/</g, '&lt;')
+			.replace(/>/g, '&gt;')
+			.replace(/"/g, '&quot;');
+	}
+
+	function setDetailText(key, value) {
+		var el = document.querySelector('[data-rd-detail="' + key + '"]');
+		if (el) {
+			el.textContent = value;
+		}
+	}
+
+	function fillDetail(player) {
+		var detail = document.getElementById('rd-detail');
+		var title = document.getElementById('rd-detail-title');
+		var lead = document.getElementById('rd-detail-lead');
+		setMessage(document.getElementById('rd-detail-error'), '', false);
+
+		var name = fullName(player) || 'Player details';
+		if (title) {
+			title.textContent = name;
+		}
+		if (lead) {
+			lead.textContent = player.team ? 'Team ' + player.team : '';
+		}
+
+		setDetailText('team', displayOrDash(player.team));
+		setDetailText('name', displayOrDash(name));
+		setDetailText('p_phone', formatPhone(player.p_phone));
+		setDetailText('p_email', displayOrDash(player.p_email));
+		setDetailText('p_dob', formatDob(player.p_dob));
+		setDetailText('address', String(player.address || '').trim());
+
+		var city = String(player.city || '').trim();
+		var state = String(player.state || '').trim();
+		var zip = String(player.zip || '').trim();
+		var cityLine = [city, [state, zip].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+		setDetailText('city_state_zip', cityLine);
+		setDetailText('area_of_state', String(player.area_of_state || '').trim());
+
+		setDetailText('par1_name', displayOrDash(player.par1_name));
+		setDetailText('par1_phone', formatPhone(player.par1_phone));
+		setDetailText('par1_email', displayOrDash(player.par1_email));
+		setDetailText('par2_name', displayOrDash(player.par2_name));
+		setDetailText('par2_phone', formatPhone(player.par2_phone));
+		setDetailText('par2_email', displayOrDash(player.par2_email));
+		setDetailText('add4_email', displayOrDash(player.add4_email));
+		setDetailText('add5_email', displayOrDash(player.add5_email));
+
+		if (detail) {
+			detail.hidden = false;
+		}
+	}
+
+	function openDetail(pRecId) {
+		var err = document.getElementById('rd-detail-error');
+		var detail = document.getElementById('rd-detail');
+		setMessage(err, '', false);
+		if (detail) {
+			detail.hidden = true;
+		}
+		showScreen('search-detail');
+
+		post('rockets_dir_get', { p_rec_id: pRecId })
+			.then(function (res) {
+				if (!res.json || !res.json.success) {
+					var msg =
+						(res.json && res.json.data && res.json.data.message) ||
+						i18n('errorGeneric', 'Something went wrong.');
+					setMessage(err, msg, true);
+					return;
+				}
+				fillDetail(res.json.data.player);
+			})
+			.catch(function () {
+				setMessage(err, i18n('errorGeneric', 'Something went wrong.'), true);
+			});
+	}
+
+	if (searchForm) {
+		searchForm.addEventListener('change', function (e) {
+			if (e.target && e.target.name === 'field') {
+				syncSearchInputs();
+			}
+		});
+		syncSearchInputs();
+
+		searchForm.addEventListener('submit', function (e) {
+			e.preventDefault();
+			var err = document.getElementById('rd-search-error');
+			setMessage(err, '', false);
+			var picked = getSearchValue();
+			if (!picked.value) {
+				setMessage(err, i18n('searchValue', 'Enter or select a filter value.'), true);
+				return;
+			}
+
+			var submit = document.getElementById('rd-search-btn');
+			submit.disabled = true;
+			submit.textContent = i18n('loading', 'Loading…');
+
+			post('rockets_dir_search', { field: picked.field, value: picked.value })
+				.then(function (res) {
+					if (!res.json || !res.json.success) {
+						var msg =
+							(res.json && res.json.data && res.json.data.message) ||
+							i18n('errorGeneric', 'Something went wrong.');
+						setMessage(err, msg, true);
+						return;
+					}
+					lastSearchResults = res.json.data.players || [];
+					renderResults(lastSearchResults);
+					showScreen('search-results');
+				})
+				.catch(function () {
+					setMessage(err, i18n('errorGeneric', 'Something went wrong.'), true);
+				})
+				.finally(function () {
+					submit.disabled = false;
+					submit.textContent = 'Search';
+				});
+		});
+	}
+
+	if (resultList) {
+		resultList.addEventListener('click', function (e) {
+			var btn = e.target.closest('[data-rd-rec-id]');
+			if (!btn || !resultList.contains(btn)) {
+				return;
+			}
+			var id = btn.getAttribute('data-rd-rec-id');
+			if (id) {
+				openDetail(id);
+			}
+		});
+	}
+
 	// Initial screen.
 	showScreen('gate');
 })();

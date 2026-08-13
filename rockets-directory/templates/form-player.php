@@ -185,7 +185,7 @@ $rd_roles     = array( 'P', 'C' );
 				);
 				$rd_field(
 					'p_email',
-					__( 'Email', 'rockets-directory' ),
+					__( 'Player’s email', 'rockets-directory' ),
 					array(
 						'maxlength'   => 50,
 						'type'        => 'email',
@@ -239,6 +239,15 @@ $rd_roles     = array( 'P', 'C' );
 					array(
 						'required'    => true,
 						'blank_label' => 'P=Player, C=Coach',
+					)
+				);
+				$rd_field(
+					'p_college_commit',
+					__( 'College Commitment', 'rockets-directory' ),
+					array(
+						'maxlength'   => 40,
+						'wide'        => true,
+						'placeholder' => 'eg University of Iowa',
 					)
 				);
 				?>
@@ -377,7 +386,7 @@ $rd_roles     = array( 'P', 'C' );
 					'activity1_desc',
 					__( 'Activity 1', 'rockets-directory' ),
 					array(
-						'maxlength'   => 40,
+						'maxlength'   => 80,
 						'wide'        => true,
 						'placeholder' => 'eg. Wed.  6:30-8:00pm.  Youth Group. Sept-March. Can miss occasionally',
 					)
@@ -386,12 +395,12 @@ $rd_roles     = array( 'P', 'C' );
 					'activity2_desc',
 					__( 'Activity 2', 'rockets-directory' ),
 					array(
-						'maxlength'   => 40,
+						'maxlength'   => 80,
 						'wide'        => true,
 						'placeholder' => 'eg. Weekdays. 3:30-5:30pm. HS BB practice. Thurs 2:30-4:30',
 					)
 				);
-				$rd_field( 'activity3_desc', __( 'Activity 3', 'rockets-directory' ), array( 'maxlength' => 40, 'wide' => true ) );
+				$rd_field( 'activity3_desc', __( 'Activity 3', 'rockets-directory' ), array( 'maxlength' => 80, 'wide' => true ) );
 				$rd_select(
 					'pract_w_t',
 					__( 'Which day(s) are you able to practice?', 'rockets-directory' ),
@@ -414,7 +423,7 @@ $rd_roles     = array( 'P', 'C' );
 					'tourney_conflict1_desc',
 					__( 'Conflict 1', 'rockets-directory' ),
 					array(
-						'maxlength'   => 40,
+						'maxlength'   => 80,
 						'wide'        => true,
 						'placeholder' => 'eg. March 10. Sister’s wedding',
 					)
@@ -423,13 +432,13 @@ $rd_roles     = array( 'P', 'C' );
 					'tourney_conflict2_desc',
 					__( 'Conflict 2', 'rockets-directory' ),
 					array(
-						'maxlength'   => 40,
+						'maxlength'   => 80,
 						'wide'        => true,
 						'placeholder' => 'eg. Dec 27-Jan 8. Vacation',
 					)
 				);
-				$rd_field( 'tourney_conflict3_desc', __( 'Conflict 3', 'rockets-directory' ), array( 'maxlength' => 40, 'wide' => true ) );
-				$rd_field( 'tourney_conflict4_desc', __( 'Conflict 4', 'rockets-directory' ), array( 'maxlength' => 40, 'wide' => true ) );
+				$rd_field( 'tourney_conflict3_desc', __( 'Conflict 3', 'rockets-directory' ), array( 'maxlength' => 80, 'wide' => true ) );
+				$rd_field( 'tourney_conflict4_desc', __( 'Conflict 4', 'rockets-directory' ), array( 'maxlength' => 80, 'wide' => true ) );
 				?>
 			</div>
 		</fieldset>
@@ -442,7 +451,7 @@ $rd_roles     = array( 'P', 'C' );
 					'comments',
 					__( 'Comments', 'rockets-directory' ),
 					array(
-						'maxlength'   => 40,
+						'maxlength'   => 80,
 						'wide'        => true,
 						'placeholder' => 'Provide any comments to Kyla or your coach',
 					)

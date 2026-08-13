@@ -27,10 +27,11 @@ Player create/edit forms for the **rocketsdirectory** Supabase project. Schema: 
 
 ## User flow
 
-1. Logged-in user chooses **Create New Player** or **Edit Player**.
+1. Logged-in user chooses **Create New Player/Coach**, **Edit Player/Coach**, or **Find / View Players**.
 2. **Create:** enter First name, Last name, DOB → plugin generates Player ID (`FFLLMMDD`, uppercase) → full form → Save.
 3. **Edit:** enter Player ID → load form → Save.
-4. Records cannot be deleted from the plugin.
+4. **Find / View:** filter by one of First name, Last name, Team, or Area of state → tap a result for read-only details (active `status = a` only).
+5. Records cannot be deleted from the plugin.
 
 Player ID formula: first 2 letters of first name + first 2 of last name + month/day from DOB with leading zeros (case-insensitive). Example: Jane Doe, Jan 5 → `JADO0105`.
 
@@ -68,7 +69,6 @@ Regular users never see `-1` / `-2`. Because `p_id` is unique, a second team row
 ## Future enhancements
 
 - Stronger field validation
-- Search, filter, list, and display screens
 - Optional delete (still disabled)
 
 ## Uninstall

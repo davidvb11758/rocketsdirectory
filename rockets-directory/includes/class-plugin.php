@@ -73,6 +73,9 @@ class Plugin {
 					'errorGeneric'  => __( 'Something went wrong. Please try again.', 'rockets-directory' ),
 					'notFound'      => __( 'No player found with that Player ID.', 'rockets-directory' ),
 					'idTaken'       => __( 'A player with this ID already exists. Contact an admin if you need a second-team record.', 'rockets-directory' ),
+					'searchValue'   => __( 'Enter or select a filter value.', 'rockets-directory' ),
+					'resultsCount'  => __( '%d active record(s) found. Tap a row to view details.', 'rockets-directory' ),
+					'noPhone'       => __( '—', 'rockets-directory' ),
 				),
 			)
 		);
@@ -101,6 +104,9 @@ class Plugin {
 		$this->load_template( 'create-gate' );
 		$this->load_template( 'edit-gate' );
 		$this->load_template( 'form-player' );
+		$this->load_template( 'search' );
+		$this->load_template( 'search-results' );
+		$this->load_template( 'search-detail' );
 		echo '</div>';
 
 		return ob_get_clean();

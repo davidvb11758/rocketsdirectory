@@ -54,18 +54,19 @@ class Players_Repository {
 		'par2_email'             => 40,
 		'add4_email'             => 40,
 		'add5_email'             => 40,
-		'activity1_desc'         => 40,
-		'activity2_desc'         => 40,
-		'activity3_desc'         => 40,
+		'activity1_desc'         => 80,
+		'activity2_desc'         => 80,
+		'activity3_desc'         => 80,
 		'pract_w_t'              => 10,
-		'tourney_conflict1_desc' => 40,
-		'tourney_conflict2_desc' => 40,
-		'tourney_conflict3_desc' => 40,
-		'tourney_conflict4_desc' => 40,
+		'tourney_conflict1_desc' => 80,
+		'tourney_conflict2_desc' => 80,
+		'tourney_conflict3_desc' => 80,
+		'tourney_conflict4_desc' => 80,
 		'teamage'                => 2,
 		'role'                   => 1,
+		'p_college_commit'       => 40,
 		'status'                 => 1,
-		'comments'               => 40,
+		'comments'               => 80,
 	);
 
 	/**
@@ -91,6 +92,13 @@ class Players_Repository {
 	 * @var array
 	 */
 	const PHONE_FIELDS = array( 'p_phone', 'par1_phone', 'par2_phone' );
+
+	/**
+	 * Allowed filter fields for directory search.
+	 *
+	 * @var string[]
+	 */
+	const SEARCH_FIELDS = array( 'p_fname', 'p_lname', 'team', 'area_of_state' );
 
 	/**
 	 * @var Supabase_Client
@@ -136,6 +144,148 @@ class Players_Repository {
 		}
 
 		return $result[0];
+	}
+
+	/**
+	 * Find a player by serial primary key p_rec_id.
+	 *
+	 * @param int $p_rec_id Record id.
+	 * @return array|null|\WP_Error Row, null if not found, or error.
+	 */
+	public function find_by_rec_id( $p_rec_id ) {
+		$p_rec_id = (int) $p_rec_id;
+		if ( $p_rec_id < 1 ) {
+			return null;
+		}
+
+		$result = $this->client->select(
+			$this->table,
+			array(
+				'select'   => '*',
+				'p_rec_id' => 'eq.' . $p_rec_id,
+				'limit'    => '1',
+			)
+		);
+
+		if ( is_wp_error( $result ) ) {
+			return $result;
+		}
+
+		if ( empty( $result ) ) {
+			return null;
+		}
+
+		return $result[0];
+	}
+
+	/**
+	 * Search active players (status = a) by a single filter field.
+	 *
+	 * @param string $field One of SEARCH_FIELDS.
+	 * @param string $value Filter value.
+	 * @return array|\WP_Error List of matching rows.
+	 */
+	public function search( $field, $value ) {
+		if ( ! in_array( $field, self::SEARCH_FIELDS, true ) ) {
+			return new \WP_Error(
+				'validation',
+				__( 'Invalid search field.', 'rockets-directory' )
+			);
+		}
+
+		$value = trim( (string) $value );
+		if ( '' === $value ) {
+			return new \WP_Error(
+				'validation',
+				__( 'Enter a value to search.', 'rockets-directory' )
+			);
+		}
+
+		$query = array(
+			'select' => 'p_rec_id,p_id,team,p_fname,p_lname,p_phone,area_of_state,status',
+			'status' => 'eq.a',
+			'order'  => 'p_lname.asc,p_fname.asc,team.asc',
+			'limit'  => '500',
+		);
+
+		if ( 'p_fname' === $field || 'p_lname' === $field ) {
+			$query[ $field ] = $this->postgrest_ilike_contains( $value );
+		} elseif ( 'team' === $field ) {
+			$query[ $field ] = $this->postgrest_eq( $value );
+		} elseif ( 'area_of_state' === $field ) {
+			// Area labels contain spaces and "/" which break or get mangled in
+			// PostgREST URL filters on some hosts. Filter active rows in PHP.
+			$query['area_of_state'] = 'not.is.null';
+			$query['limit']         = '1000';
+		}
+
+		$result = $this->client->select( $this->table, $query );
+		if ( is_wp_error( $result ) ) {
+			return $result;
+		}
+
+		if ( ! is_array( $result ) ) {
+			return array();
+		}
+
+		if ( 'area_of_state' === $field ) {
+			$normalize = static function ( $text ) {
+				$text = strtolower( trim( (string) $text ) );
+				$text = preg_replace( '/\s+/', ' ', $text );
+				return $text;
+			};
+			$needle = $normalize( $value );
+			$result = array_values(
+				array_filter(
+					$result,
+					static function ( $row ) use ( $normalize, $needle ) {
+						$hay = isset( $row['area_of_state'] ) ? $normalize( $row['area_of_state'] ) : '';
+						return $hay === $needle;
+					}
+				)
+			);
+		}
+
+		return $result;
+	}
+
+	/**
+	 * Build a PostgREST eq. filter, quoting when needed.
+	 *
+	 * @param string $value Raw value.
+	 * @return string
+	 */
+	private function postgrest_eq( $value ) {
+		return 'eq.' . $this->postgrest_quote_value( $value );
+	}
+
+	/**
+	 * Build a case-insensitive contains (ilike) filter.
+	 *
+	 * @param string $value Raw value.
+	 * @return string
+	 */
+	private function postgrest_ilike_contains( $value ) {
+		// Escape LIKE wildcards and backslashes in user input.
+		$escaped = str_replace(
+			array( '\\', '%', '_', '*' ),
+			array( '\\\\', '\\%', '\\_', '\\*' ),
+			$value
+		);
+		return 'ilike.' . $this->postgrest_quote_value( '*' . $escaped . '*' );
+	}
+
+	/**
+	 * Quote a PostgREST filter value when it contains reserved / special characters.
+	 *
+	 * @param string $value Filter value (may include * wildcards).
+	 * @return string
+	 */
+	private function postgrest_quote_value( $value ) {
+		if ( preg_match( '/[^A-Za-z0-9_-]/', $value ) ) {
+			return '"' . str_replace( '"', '""', $value ) . '"';
+		}
+		return $value;
 	}
 
 	/**
