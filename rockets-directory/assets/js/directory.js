@@ -336,7 +336,9 @@
 	/* —— Search / list / detail —— */
 	var searchForm = document.getElementById('rd-search-form');
 	var resultList = document.getElementById('rd-result-list');
+	var resultsTableWrap = document.getElementById('rd-results-table-wrap');
 	var lastSearchResults = [];
+	var resultsSort = { key: 'name', dir: 'asc' };
 
 	function formatPhone(raw) {
 		var digits = String(raw || '').replace(/\D+/g, '');
@@ -428,6 +430,59 @@
 		return { field: field, value: String(value).trim() };
 	}
 
+	function sortValue(player, key) {
+		if (key === 'team') {
+			return String(player.team || '').trim().toLowerCase();
+		}
+		if (key === 'name') {
+			return fullName(player).toLowerCase();
+		}
+		if (key === 'phone') {
+			return String(player.p_phone || '').replace(/\D+/g, '');
+		}
+		if (key === 'area') {
+			return String(player.area_of_state || '').trim().toLowerCase();
+		}
+		return '';
+	}
+
+	function sortPlayers(players, key, dir) {
+		var sorted = players.slice();
+		sorted.sort(function (a, b) {
+			var av = sortValue(a, key);
+			var bv = sortValue(b, key);
+			if (av < bv) {
+				return dir === 'asc' ? -1 : 1;
+			}
+			if (av > bv) {
+				return dir === 'asc' ? 1 : -1;
+			}
+			// Stable-ish tie-breaker by name then team.
+			var an = fullName(a).toLowerCase();
+			var bn = fullName(b).toLowerCase();
+			if (an < bn) {
+				return -1;
+			}
+			if (an > bn) {
+				return 1;
+			}
+			return String(a.team || '').localeCompare(String(b.team || ''));
+		});
+		return sorted;
+	}
+
+	function updateSortHeaders() {
+		Array.prototype.forEach.call(document.querySelectorAll('.rd-th-sort'), function (btn) {
+			var key = btn.getAttribute('data-rd-sort');
+			btn.classList.remove('is-asc', 'is-desc');
+			btn.removeAttribute('aria-sort');
+			if (key === resultsSort.key) {
+				btn.classList.add(resultsSort.dir === 'asc' ? 'is-asc' : 'is-desc');
+				btn.setAttribute('aria-sort', resultsSort.dir === 'asc' ? 'ascending' : 'descending');
+			}
+		});
+	}
+
 	function renderResults(players) {
 		if (!resultList) {
 			return;
@@ -441,6 +496,9 @@
 			if (empty) {
 				empty.hidden = false;
 			}
+			if (resultsTableWrap) {
+				resultsTableWrap.hidden = true;
+			}
 			if (lead) {
 				lead.textContent = '';
 			}
@@ -450,46 +508,41 @@
 		if (empty) {
 			empty.hidden = true;
 		}
+		if (resultsTableWrap) {
+			resultsTableWrap.hidden = false;
+		}
 		if (lead) {
-			lead.textContent = i18n('resultsCount', '%d active record(s) found. Tap a row to view details.').replace(
-				'%d',
-				String(players.length)
-			);
+			lead.textContent = i18n(
+				'resultsCount',
+				'%d active record(s) found. Select a row to view details.'
+			).replace('%d', String(players.length));
 		}
 
-		players.forEach(function (player) {
-			var li = document.createElement('li');
-			var btn = document.createElement('button');
-			btn.type = 'button';
-			btn.className = 'rd-result-card';
-			btn.setAttribute('data-rd-rec-id', String(player.p_rec_id || ''));
+		var sorted = sortPlayers(players, resultsSort.key, resultsSort.dir);
+		updateSortHeaders();
 
-			var name = document.createElement('p');
-			name.className = 'rd-result-card__name';
-			name.textContent = fullName(player) || '—';
+		sorted.forEach(function (player) {
+			var tr = document.createElement('tr');
+			tr.setAttribute('data-rd-rec-id', String(player.p_rec_id || ''));
+			tr.tabIndex = 0;
+			tr.setAttribute('role', 'button');
+			tr.setAttribute('aria-label', 'View details for ' + (fullName(player) || 'player'));
 
-			var meta = document.createElement('div');
-			meta.className = 'rd-result-card__meta';
-			meta.innerHTML =
-				'<span><strong>Team</strong> ' +
+			tr.innerHTML =
+				'<td>' +
 				escapeHtml(displayOrDash(player.team)) +
-				'</span>' +
-				'<span><strong>Phone</strong> ' +
+				'</td>' +
+				'<td class="rd-table__name">' +
+				escapeHtml(fullName(player) || '—') +
+				'</td>' +
+				'<td class="rd-table__phone">' +
 				escapeHtml(formatPhone(player.p_phone)) +
-				'</span>' +
-				'<span><strong>Area</strong> ' +
+				'</td>' +
+				'<td>' +
 				escapeHtml(displayOrDash(player.area_of_state)) +
-				'</span>';
+				'</td>';
 
-			var hint = document.createElement('p');
-			hint.className = 'rd-result-card__hint';
-			hint.textContent = 'View details';
-
-			btn.appendChild(name);
-			btn.appendChild(meta);
-			btn.appendChild(hint);
-			li.appendChild(btn);
-			resultList.appendChild(li);
+			resultList.appendChild(tr);
 		});
 	}
 
@@ -607,6 +660,7 @@
 						return;
 					}
 					lastSearchResults = res.json.data.players || [];
+					resultsSort = { key: 'name', dir: 'asc' };
 					renderResults(lastSearchResults);
 					showScreen('search-results');
 				})
@@ -620,13 +674,50 @@
 		});
 	}
 
-	if (resultList) {
-		resultList.addEventListener('click', function (e) {
-			var btn = e.target.closest('[data-rd-rec-id]');
-			if (!btn || !resultList.contains(btn)) {
+	var resultsTable = document.getElementById('rd-results-table');
+	if (resultsTable) {
+		resultsTable.addEventListener('click', function (e) {
+			var sortBtn = e.target.closest('.rd-th-sort');
+			if (sortBtn && resultsTable.contains(sortBtn)) {
+				e.preventDefault();
+				var key = sortBtn.getAttribute('data-rd-sort');
+				if (!key) {
+					return;
+				}
+				if (resultsSort.key === key) {
+					resultsSort.dir = resultsSort.dir === 'asc' ? 'desc' : 'asc';
+				} else {
+					resultsSort.key = key;
+					resultsSort.dir = 'asc';
+				}
+				renderResults(lastSearchResults);
 				return;
 			}
-			var id = btn.getAttribute('data-rd-rec-id');
+		});
+	}
+
+	if (resultList) {
+		resultList.addEventListener('click', function (e) {
+			var row = e.target.closest('tr[data-rd-rec-id]');
+			if (!row || !resultList.contains(row)) {
+				return;
+			}
+			var id = row.getAttribute('data-rd-rec-id');
+			if (id) {
+				openDetail(id);
+			}
+		});
+
+		resultList.addEventListener('keydown', function (e) {
+			if (e.key !== 'Enter' && e.key !== ' ') {
+				return;
+			}
+			var row = e.target.closest('tr[data-rd-rec-id]');
+			if (!row || !resultList.contains(row)) {
+				return;
+			}
+			e.preventDefault();
+			var id = row.getAttribute('data-rd-rec-id');
 			if (id) {
 				openDetail(id);
 			}

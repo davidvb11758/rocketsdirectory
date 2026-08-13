@@ -201,22 +201,20 @@ class Players_Repository {
 			);
 		}
 
+		// Fetch active rows, then filter in PHP.
+		// PostgREST URL filters are unreliable here for names (ilike wildcards)
+		// and area values (spaces / slashes).
 		$query = array(
 			'select' => 'p_rec_id,p_id,team,p_fname,p_lname,p_phone,area_of_state,status',
 			'status' => 'eq.a',
 			'order'  => 'p_lname.asc,p_fname.asc,team.asc',
-			'limit'  => '500',
+			'limit'  => '1000',
 		);
 
-		if ( 'p_fname' === $field || 'p_lname' === $field ) {
-			$query[ $field ] = $this->postgrest_ilike_contains( $value );
-		} elseif ( 'team' === $field ) {
-			$query[ $field ] = $this->postgrest_eq( $value );
+		if ( 'team' === $field ) {
+			$query['team'] = $this->postgrest_eq( $value );
 		} elseif ( 'area_of_state' === $field ) {
-			// Area labels contain spaces and "/" which break or get mangled in
-			// PostgREST URL filters on some hosts. Filter active rows in PHP.
 			$query['area_of_state'] = 'not.is.null';
-			$query['limit']         = '1000';
 		}
 
 		$result = $this->client->select( $this->table, $query );
@@ -228,25 +226,57 @@ class Players_Repository {
 			return array();
 		}
 
-		if ( 'area_of_state' === $field ) {
-			$normalize = static function ( $text ) {
-				$text = strtolower( trim( (string) $text ) );
-				$text = preg_replace( '/\s+/', ' ', $text );
-				return $text;
-			};
-			$needle = $normalize( $value );
-			$result = array_values(
-				array_filter(
-					$result,
-					static function ( $row ) use ( $normalize, $needle ) {
-						$hay = isset( $row['area_of_state'] ) ? $normalize( $row['area_of_state'] ) : '';
-						return $hay === $needle;
-					}
-				)
-			);
-		}
+		return $this->filter_search_rows( $result, $field, $value );
+	}
 
-		return $result;
+	/**
+	 * Apply case-insensitive PHP filters to active search rows.
+	 *
+	 * @param array  $rows  Rows from Supabase.
+	 * @param string $field Filter field.
+	 * @param string $value Filter value.
+	 * @return array
+	 */
+	private function filter_search_rows( array $rows, $field, $value ) {
+		$normalize = static function ( $text ) {
+			$text = function_exists( 'mb_strtolower' )
+				? mb_strtolower( trim( (string) $text ), 'UTF-8' )
+				: strtolower( trim( (string) $text ) );
+			$text = preg_replace( '/\s+/', ' ', $text );
+			return $text;
+		};
+
+		$needle = $normalize( $value );
+
+		$filtered = array_filter(
+			$rows,
+			static function ( $row ) use ( $field, $needle, $normalize ) {
+				if ( 'p_fname' === $field || 'p_lname' === $field ) {
+					$hay = isset( $row[ $field ] ) ? $normalize( $row[ $field ] ) : '';
+					if ( '' === $hay || '' === $needle ) {
+						return false;
+					}
+					if ( function_exists( 'mb_strpos' ) ) {
+						return false !== mb_strpos( $hay, $needle, 0, 'UTF-8' );
+					}
+					return false !== strpos( $hay, $needle );
+				}
+
+				if ( 'team' === $field ) {
+					$hay = isset( $row['team'] ) ? $normalize( $row['team'] ) : '';
+					return $hay === $needle;
+				}
+
+				if ( 'area_of_state' === $field ) {
+					$hay = isset( $row['area_of_state'] ) ? $normalize( $row['area_of_state'] ) : '';
+					return $hay === $needle;
+				}
+
+				return false;
+			}
+		);
+
+		return array_values( $filtered );
 	}
 
 	/**
@@ -260,25 +290,9 @@ class Players_Repository {
 	}
 
 	/**
-	 * Build a case-insensitive contains (ilike) filter.
-	 *
-	 * @param string $value Raw value.
-	 * @return string
-	 */
-	private function postgrest_ilike_contains( $value ) {
-		// Escape LIKE wildcards and backslashes in user input.
-		$escaped = str_replace(
-			array( '\\', '%', '_', '*' ),
-			array( '\\\\', '\\%', '\\_', '\\*' ),
-			$value
-		);
-		return 'ilike.' . $this->postgrest_quote_value( '*' . $escaped . '*' );
-	}
-
-	/**
 	 * Quote a PostgREST filter value when it contains reserved / special characters.
 	 *
-	 * @param string $value Filter value (may include * wildcards).
+	 * @param string $value Filter value.
 	 * @return string
 	 */
 	private function postgrest_quote_value( $value ) {

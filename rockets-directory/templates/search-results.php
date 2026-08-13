@@ -1,6 +1,6 @@
 <?php
 /**
- * Search results list.
+ * Search results table.
  *
  * @package Rockets_Directory
  */
@@ -21,5 +21,37 @@ if ( ! defined( 'ABSPATH' ) ) {
 		<?php esc_html_e( 'No active players matched that filter.', 'rockets-directory' ); ?>
 	</p>
 
-	<ul class="rd-result-list" id="rd-result-list" role="list"></ul>
+	<div class="rd-table-wrap" id="rd-results-table-wrap" hidden>
+		<table class="rd-table" id="rd-results-table">
+			<thead>
+				<tr>
+					<th scope="col">
+						<button type="button" class="rd-th-sort" data-rd-sort="team">
+							<?php esc_html_e( 'Team', 'rockets-directory' ); ?>
+							<span class="rd-th-sort__icon" aria-hidden="true"></span>
+						</button>
+					</th>
+					<th scope="col">
+						<button type="button" class="rd-th-sort" data-rd-sort="name">
+							<?php esc_html_e( 'Player name', 'rockets-directory' ); ?>
+							<span class="rd-th-sort__icon" aria-hidden="true"></span>
+						</button>
+					</th>
+					<th scope="col">
+						<button type="button" class="rd-th-sort" data-rd-sort="phone">
+							<?php esc_html_e( 'Phone', 'rockets-directory' ); ?>
+							<span class="rd-th-sort__icon" aria-hidden="true"></span>
+						</button>
+					</th>
+					<th scope="col">
+						<button type="button" class="rd-th-sort" data-rd-sort="area">
+							<?php esc_html_e( 'Area of state', 'rockets-directory' ); ?>
+							<span class="rd-th-sort__icon" aria-hidden="true"></span>
+						</button>
+					</th>
+				</tr>
+			</thead>
+			<tbody id="rd-result-list"></tbody>
+		</table>
+	</div>
 </section>
