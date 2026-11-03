@@ -42,6 +42,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 					<dt><?php esc_html_e( 'Birthday', 'rockets-directory' ); ?></dt>
 					<dd data-rd-detail="p_dob"></dd>
 				</div>
+				<div class="rd-detail-item">
+					<dt><?php esc_html_e( 'Jersey', 'rockets-directory' ); ?></dt>
+					<dd data-rd-detail="p_jersey"></dd>
+				</div>
 			</dl>
 		</section>
 

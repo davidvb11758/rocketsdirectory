@@ -580,6 +580,7 @@
 		setDetailText('p_phone', formatPhone(player.p_phone));
 		setDetailText('p_email', displayOrDash(player.p_email));
 		setDetailText('p_dob', formatDob(player.p_dob));
+		setDetailText('p_jersey', displayOrDash(player.p_jersey));
 		setDetailText('address', String(player.address || '').trim());
 
 		var city = String(player.city || '').trim();

@@ -58,9 +58,20 @@ class Settings {
 	 * Add Settings submenu.
 	 */
 	public function add_menu() {
-		add_options_page(
+		add_menu_page(
 			__( 'Rockets Directory', 'rockets-directory' ),
 			__( 'Rockets Directory', 'rockets-directory' ),
+			'manage_options',
+			'rockets-directory',
+			array( $this, 'render_page' ),
+			'dashicons-groups',
+			58
+		);
+
+		add_submenu_page(
+			'rockets-directory',
+			__( 'Settings', 'rockets-directory' ),
+			__( 'Settings', 'rockets-directory' ),
 			'manage_options',
 			'rockets-directory',
 			array( $this, 'render_page' )

@@ -15,7 +15,7 @@ Player create/edit forms for the **rocketsdirectory** Supabase project. Schema: 
 3. In Supabase SQL Editor, run [`includes/sql/schema.sql`](includes/sql/schema.sql).  
    If you already created the older table (`p_id` as PK), back up data and run [`includes/sql/schema-migrate.sql`](includes/sql/schema-migrate.sql) instead (or drop and recreate in a fresh/dev project).
 4. In Supabase → **Project Settings → API → Exposed schemas**, add `app_directory` (keep `public` if needed).
-5. In WordPress → **Settings → Rockets Directory**, enter:
+5. In WordPress → **Rockets Directory → Settings**, enter:
    - **Supabase URL** (e.g. `https://xxxx.supabase.co`)
    - **Service role key** (server-side only; never put this in page content or JS)
    - Schema: `app_directory`, Table: `players`
@@ -32,6 +32,8 @@ Player create/edit forms for the **rocketsdirectory** Supabase project. Schema: 
 3. **Edit:** enter Player ID → load form → Save.
 4. **Find / View:** filter by one of First name, Last name, Team, or Area of state → tap a result for read-only details (active `status = a` only).
 5. Records cannot be deleted from the plugin.
+
+**Admins only:** **Rockets Directory → Conflicts Report** — select one or more teams and download a CSV of practice/activity/conflict fields for active players.
 
 Player ID formula: first 2 letters of first name + first 2 of last name + month/day from DOB with leading zeros (case-insensitive). Example: Jane Doe, Jan 5 → `JADO0105`.
 

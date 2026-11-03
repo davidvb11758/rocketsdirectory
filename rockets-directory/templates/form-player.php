@@ -104,10 +104,7 @@ $rd_select = static function ( $name, $label, array $options, $attrs = array() )
 	<?php
 };
 
-$rd_teams = array(
-	'11s', '12s', '13B', '13-1', '13R', '14B', '14-1', '14R', '15B', '15-1', '15R',
-	'16B', '16-1', '16R', '17B', '17-1', '17R', '17ZL', '18-1', '18R',
-);
+$rd_teams = \Rockets_Directory\Teams::all();
 $rd_gradyears = array( '2027', '2028', '2029', '2030', '2031', '2032', '2033', '2034', '2035', '2036', '2037', '2038' );
 $rd_grades    = array( '3', '4', '5', '6', '7', '8', '9', '10', '11', '12' );
 $rd_handed    = array( 'R', 'L' );
@@ -239,6 +236,14 @@ $rd_roles     = array( 'P', 'C' );
 					array(
 						'required'    => true,
 						'blank_label' => 'P=Player, C=Coach',
+					)
+				);
+				$rd_field(
+					'p_jersey',
+					__( 'Jersey', 'rockets-directory' ),
+					array(
+						'maxlength'   => 2,
+						'placeholder' => 'eg. 7',
 					)
 				);
 				$rd_field(

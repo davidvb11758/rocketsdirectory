@@ -41,6 +41,7 @@ class Players_Repository {
 		'p_pos1'                 => 2,
 		'p_pos2'                 => 2,
 		'p_height'               => 6,
+		'p_jersey'               => 2,
 		'address'                => 30,
 		'city'                   => 20,
 		'state'                  => 2,
@@ -227,6 +228,65 @@ class Players_Repository {
 		}
 
 		return $this->filter_search_rows( $result, $field, $value );
+	}
+
+	/**
+	 * Active players (status = a) on any of the given teams.
+	 *
+	 * @param string[] $teams Team codes.
+	 * @return array|\WP_Error
+	 */
+	public function find_active_by_teams( array $teams ) {
+		$allowed = \Rockets_Directory\Teams::all();
+		$wanted  = array();
+		foreach ( $teams as $team ) {
+			$team = trim( (string) $team );
+			if ( '' === $team ) {
+				continue;
+			}
+			foreach ( $allowed as $opt ) {
+				if ( 0 === strcasecmp( $opt, $team ) ) {
+					$wanted[ strtolower( $opt ) ] = $opt;
+					break;
+				}
+			}
+		}
+
+		if ( empty( $wanted ) ) {
+			return new \WP_Error(
+				'validation',
+				__( 'Select at least one team.', 'rockets-directory' )
+			);
+		}
+
+		$result = $this->client->select(
+			$this->table,
+			array(
+				'select' => 'team,p_fname,p_lname,pract_w_t,activity1_desc,activity2_desc,activity3_desc,tourney_conflict1_desc,tourney_conflict2_desc,tourney_conflict3_desc,tourney_conflict4_desc,comments,date_updated,status',
+				'status' => 'eq.a',
+				'order'  => 'team.asc,p_lname.asc,p_fname.asc',
+				'limit'  => '2000',
+			)
+		);
+
+		if ( is_wp_error( $result ) ) {
+			return $result;
+		}
+
+		if ( ! is_array( $result ) ) {
+			return array();
+		}
+
+		$wanted_keys = array_keys( $wanted );
+		$filtered    = array_filter(
+			$result,
+			static function ( $row ) use ( $wanted_keys ) {
+				$team = isset( $row['team'] ) ? strtolower( trim( (string) $row['team'] ) ) : '';
+				return in_array( $team, $wanted_keys, true );
+			}
+		);
+
+		return array_values( $filtered );
 	}
 
 	/**
@@ -462,6 +522,16 @@ class Players_Repository {
 
 			if ( 'status' === $field ) {
 				$value = strtolower( $value );
+			}
+
+			// Jersey is char(2): optional; a single digit is stored with a preceding blank.
+			if ( 'p_jersey' === $field ) {
+				if ( '' === $value ) {
+					$out[ $field ] = null;
+					continue;
+				}
+				$out[ $field ] = str_pad( $this->truncate( $value, $len ), $len, ' ', STR_PAD_LEFT );
+				continue;
 			}
 
 			$out[ $field ] = $this->truncate( $value, $len );

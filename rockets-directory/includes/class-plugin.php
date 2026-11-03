@@ -23,6 +23,9 @@ class Plugin {
 		$settings = new Settings();
 		$settings->register();
 
+		$conflicts = new Conflicts_Report();
+		$conflicts->register();
+
 		$ajax = new Ajax();
 		$ajax->register();
 
@@ -94,7 +97,7 @@ class Plugin {
 		$settings = Settings::get();
 		if ( empty( $settings['supabase_url'] ) || empty( $settings['service_role_key'] ) ) {
 			echo '<div class="rd-app"><div class="rd-notice rd-notice--error">';
-			echo esc_html__( 'Rockets Directory is not configured. An administrator must add Supabase credentials under Settings → Rockets Directory.', 'rockets-directory' );
+			echo esc_html__( 'Rockets Directory is not configured. An administrator must add Supabase credentials under Rockets Directory → Settings.', 'rockets-directory' );
 			echo '</div></div>';
 			return ob_get_clean();
 		}
