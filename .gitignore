@@ -1,3 +1,7 @@
 ~$*
 *.tmp
 .DS_Store
+# roster export
+roster-export/.env
+roster-export/output/
+__pycache__/
