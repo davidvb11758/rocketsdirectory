@@ -21,7 +21,8 @@ SUPABASE_TABLE=players
 ```
 
 Use the same URL, schema and service-role key as the WordPress plugin settings
-(WP Admin → Settings → Rockets Directory). Environment variables of the same names also work.
+(WP Admin → Settings → Rockets Directory). Values in `.env` take priority; environment variables of
+the same names are used only for settings missing from `.env`.
 
 ## Every couple of weeks
 

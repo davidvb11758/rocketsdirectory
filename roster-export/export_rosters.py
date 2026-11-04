@@ -8,7 +8,8 @@ Usage:
     python export_rosters.py -o my.xlsx      # choose the output file
     python export_rosters.py --from-json rows.json   # offline test using saved rows
 
-Settings (environment variables, or a .env file next to this script):
+Settings (a .env file next to this script; it takes priority over environment variables,
+which are used only for settings missing from .env):
     SUPABASE_URL          https://<project>.supabase.co
     SUPABASE_SERVICE_KEY  service_role key (server-side only; never commit it)
     SUPABASE_SCHEMA       optional, default app_directory
@@ -70,8 +71,9 @@ def load_settings():
                 continue
             key, _, val = line.partition("=")
             values[key.strip()] = val.strip().strip('"').strip("'")
+    # .env wins; environment variables are only a fallback for keys missing from .env
     for key in ("SUPABASE_URL", "SUPABASE_SERVICE_KEY", "SUPABASE_SCHEMA", "SUPABASE_TABLE"):
-        if os.environ.get(key):
+        if not values.get(key) and os.environ.get(key):
             values[key] = os.environ[key]
     values.setdefault("SUPABASE_SCHEMA", "app_directory")
     values.setdefault("SUPABASE_TABLE", "players")
